@@ -1,0 +1,19 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Debug G431RB (ST-LINK)",
+      "type": "cortex-debug",
+      "request": "launch",
+      "servertype": "stlink",
+      "cwd": "${workspaceFolder}/firmware",
+      "executable": "${workspaceFolder}/firmware/build/Debug/firmware.elf",
+      "device": "STM32G431RB",
+      "runToEntryPoint": "main",
+      "serverpath": "/opt/st/stm32cubeclt_1.23.0/STLink-gdb-server/bin/ST-LINK_gdbserver",
+      "stm32cubeprogrammer": "/opt/st/stm32cubeclt_1.23.0/STM32CubeProgrammer/bin",
+      "armToolchainPath": "/opt/st/stm32cubeclt_1.23.0/GNU-tools-for-STM32/bin",
+      "svdFile": "/opt/st/stm32cubeclt_1.23.0/STMicroelectronics_CMSIS_SVD/STM32G431.svd"
+    }
+  ]
+}
