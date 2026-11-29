@@ -1,5 +1,5 @@
-#include "unity.h"
 #include "ring_buffer.h"
+#include "unity.h"
 
 static uint8_t storage[8];
 static ring_buffer_t rb;
@@ -23,15 +23,15 @@ static void test_put_then_get_returns_same_byte(void)
 }
 
 static void test_put_fails_when_full(void)
-{   
+{
     uint8_t byte = 0;
-    for(size_t i = 0; i < sizeof storage - 1; i++){
+    for (size_t i = 0; i < sizeof storage - 1; i++) {
         TEST_ASSERT_TRUE(rb_put(&rb, i));
     }
     TEST_ASSERT_FALSE(rb_put(&rb, byte));
-    TEST_ASSERT_EQUAL_UINT(sizeof storage - 1,rb_count(&rb));
+    TEST_ASSERT_EQUAL_UINT(sizeof storage - 1, rb_count(&rb));
     TEST_ASSERT_TRUE(rb_get(&rb, &byte));
-    TEST_ASSERT_EQUAL_UINT(0,byte);
+    TEST_ASSERT_EQUAL_UINT(0, byte);
 }
 
 static void test_fifo_order(void)
@@ -57,12 +57,12 @@ static void test_wraparound(void)
     uint8_t next_out = 0;
     uint8_t byte = 0;
 
-    for(int i = 0; i<20; i++){
-        for(int j = 0; j < 3; j++){
+    for (int i = 0; i < 20; i++) {
+        for (int j = 0; j < 3; j++) {
             TEST_ASSERT_TRUE(rb_put(&rb, next_in));
             next_in++;
         }
-        for (int j = 0; j < 3; j++){
+        for (int j = 0; j < 3; j++) {
             TEST_ASSERT_TRUE(rb_get(&rb, &byte));
             TEST_ASSERT_EQUAL_HEX8(next_out, byte);
             next_out++;
@@ -80,7 +80,7 @@ static void test_count_after_wrap(void)
     for (int i = 0; i < 5; i++) {
         TEST_ASSERT_TRUE(rb_get(&rb, &byte));
     }
-    for (int i = 0; i < 4; i++){
+    for (int i = 0; i < 4; i++) {
         TEST_ASSERT_TRUE(rb_put(&rb, i));
     }
     TEST_ASSERT_EQUAL_UINT(5, rb_count(&rb));
