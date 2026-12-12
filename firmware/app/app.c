@@ -1,9 +1,10 @@
 #include "app.h"
 #include "FreeRTOS.h"
 #include "queue.h"
+#include "stm32g4xx_nucleo.h"
 #include "task.h"
+#include <stdbool.h>
 #include <stdint.h>
-
 typedef enum { BUTTON_EVENT_PRESSED } button_event_t;
 
 typedef struct {
@@ -15,6 +16,8 @@ typedef struct {
 #define BUTTON_TASK_STACK_WORDS 256U
 #define BUTTON_TASK_PRIORITY (tskIDLE_PRIORITY + 2U)
 #define BUTTON_TASK_PERIOD_MS 10U
+#define BUTTON_DEBOUNCE_SAMPLES 3U
+#define BUTTON_PRESSED_LEVEL 1
 
 static uint8_t button_queue_storage[BUTTON_QUEUE_LEN * sizeof(button_msg_t)];
 static StaticQueue_t button_queue_ctrl;
@@ -23,6 +26,8 @@ static QueueHandle_t button_queue;
 static StackType_t button_task_stack[BUTTON_TASK_STACK_WORDS];
 static StaticTask_t button_task_tcb;
 static uint32_t button_task_loops;
+
+static uint32_t button_press_count;
 
 static void button_task(void *params);
 
@@ -42,9 +47,23 @@ static void button_task(void *params)
 {
     (void)params;
     TickType_t last_wake = xTaskGetTickCount();
-
+    bool stable_pressed = false;
+    uint8_t diff_cnt = 0;
     for (;;) {
         vTaskDelayUntil(&last_wake, pdMS_TO_TICKS(BUTTON_TASK_PERIOD_MS));
+        bool raw_pressed = (BSP_PB_GetState(BUTTON_USER) == BUTTON_PRESSED_LEVEL);
+        if (raw_pressed == stable_pressed) {
+            diff_cnt = 0;
+        } else {
+            diff_cnt++;
+            if (diff_cnt >= BUTTON_DEBOUNCE_SAMPLES) {
+                stable_pressed = raw_pressed;
+                diff_cnt = 0;
+                if (stable_pressed) {
+                    button_press_count++;
+                }
+            }
+        }
         button_task_loops++;
     }
 }
