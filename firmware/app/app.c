@@ -15,6 +15,10 @@ typedef struct {
 
 #define BUTTON_TASK_STACK_WORDS 256U
 #define BUTTON_TASK_PRIORITY (tskIDLE_PRIORITY + 2U)
+
+#define LED_TASK_STACK_WORDS 256U
+#define LED_TASK_PRIORITY (tskIDLE_PRIORITY + 1U)
+
 #define BUTTON_TASK_PERIOD_MS 10U
 #define BUTTON_DEBOUNCE_SAMPLES 3U
 #define BUTTON_PRESSED_LEVEL 1
@@ -22,14 +26,18 @@ typedef struct {
 static uint8_t button_queue_storage[BUTTON_QUEUE_LEN * sizeof(button_msg_t)];
 static StaticQueue_t button_queue_ctrl;
 static QueueHandle_t button_queue;
-static uint32_t button_queue_drops;
 
 static StackType_t button_task_stack[BUTTON_TASK_STACK_WORDS];
 static StaticTask_t button_task_tcb;
+static StackType_t led_task_stack[LED_TASK_STACK_WORDS];
+static StaticTask_t led_task_tcb;
+
 static uint32_t button_task_loops;
 static uint32_t button_press_count;
+static uint32_t button_queue_drops;
 
 static void button_task(void *params);
+static void led_task(void *params);
 
 void app_init(void)
 {
@@ -41,6 +49,11 @@ void app_init(void)
         xTaskCreateStatic(button_task, "button", BUTTON_TASK_STACK_WORDS, NULL,
                           BUTTON_TASK_PRIORITY, button_task_stack, &button_task_tcb);
     configASSERT(button_task_handle != NULL);
+
+    TaskHandle_t led_task_handle =
+        xTaskCreateStatic(led_task, "led", LED_TASK_STACK_WORDS, NULL, LED_TASK_PRIORITY,
+                          led_task_stack, &led_task_tcb);
+    configASSERT(led_task_handle != NULL);
 }
 
 static void button_task(void *params)
@@ -70,5 +83,22 @@ static void button_task(void *params)
             }
         }
         button_task_loops++;
+    }
+}
+
+static void led_task(void *params)
+{
+    (void)params;
+
+    for (;;) {
+        button_msg_t msg;
+        if (xQueueReceive(button_queue, &msg, portMAX_DELAY) == pdPASS) {
+            switch (msg.event) {
+
+            case BUTTON_EVENT_PRESSED:
+                BSP_LED_Toggle(LED_GREEN);
+                break;
+            }
+        }
     }
 }
