@@ -22,11 +22,11 @@ typedef struct {
 static uint8_t button_queue_storage[BUTTON_QUEUE_LEN * sizeof(button_msg_t)];
 static StaticQueue_t button_queue_ctrl;
 static QueueHandle_t button_queue;
+static uint32_t button_queue_drops;
 
 static StackType_t button_task_stack[BUTTON_TASK_STACK_WORDS];
 static StaticTask_t button_task_tcb;
 static uint32_t button_task_loops;
-
 static uint32_t button_press_count;
 
 static void button_task(void *params);
@@ -49,6 +49,7 @@ static void button_task(void *params)
     TickType_t last_wake = xTaskGetTickCount();
     bool stable_pressed = false;
     uint8_t diff_cnt = 0;
+
     for (;;) {
         vTaskDelayUntil(&last_wake, pdMS_TO_TICKS(BUTTON_TASK_PERIOD_MS));
         bool raw_pressed = (BSP_PB_GetState(BUTTON_USER) == BUTTON_PRESSED_LEVEL);
@@ -61,6 +62,10 @@ static void button_task(void *params)
                 diff_cnt = 0;
                 if (stable_pressed) {
                     button_press_count++;
+                    button_msg_t msg = {.event = BUTTON_EVENT_PRESSED};
+                    if (xQueueSend(button_queue, &msg, 0) != pdPASS) {
+                        button_queue_drops++;
+                    }
                 }
             }
         }
