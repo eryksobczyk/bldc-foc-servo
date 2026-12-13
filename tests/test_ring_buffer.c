@@ -86,6 +86,63 @@ static void test_count_after_wrap(void)
     TEST_ASSERT_EQUAL_UINT(5, rb_count(&rb));
 }
 
+static void test_free(void)
+{
+    uint8_t byte = 0;
+    for (int i = 0; i < 3; i++) {
+        TEST_ASSERT_TRUE(rb_put(&rb, i));
+    }
+    TEST_ASSERT_EQUAL_UINT(4, rb_free(&rb));
+    for (int i = 0; i < 4; i++) {
+        TEST_ASSERT_TRUE(rb_put(&rb, i));
+    }
+    TEST_ASSERT_EQUAL_UINT(0, rb_free(&rb));
+    TEST_ASSERT_TRUE(rb_get(&rb, &byte));
+    TEST_ASSERT_EQUAL_UINT(1, rb_free(&rb));
+    TEST_ASSERT_TRUE(rb_put(&rb, 1));
+    TEST_ASSERT_EQUAL_UINT(0, rb_free(&rb));
+    TEST_ASSERT_FALSE(rb_put(&rb, 1));
+}
+
+static void test_peek_contiguous_with_wrap(void)
+{
+    const uint8_t *data = NULL;
+    size_t len = 0;
+    uint8_t byte = 0;
+    for (int i = 0; i < 7; i++) {
+        TEST_ASSERT_TRUE(rb_put(&rb, i));
+    }
+    len = rb_peek_contiguous(&rb, &data);
+    TEST_ASSERT_EQUAL_UINT(7, len);
+    TEST_ASSERT_EQUAL_PTR(&storage[0], data);
+    TEST_ASSERT_TRUE(rb_get(&rb, &byte));
+    TEST_ASSERT_TRUE(rb_get(&rb, &byte));
+    TEST_ASSERT_TRUE(rb_put(&rb, 1));
+    TEST_ASSERT_TRUE(rb_put(&rb, 1));
+    len = rb_peek_contiguous(&rb, &data);
+    TEST_ASSERT_EQUAL_UINT(6, len);
+    TEST_ASSERT_EQUAL_PTR(&storage[2], data);
+}
+
+static void test_consume(void)
+{
+    const uint8_t *data = NULL;
+    size_t len = 0;
+    for (int i = 0; i < 7; i++) {
+        TEST_ASSERT_TRUE(rb_put(&rb, i));
+    }
+    len = rb_peek_contiguous(&rb, &data);
+    rb_consume(&rb, len);
+    TEST_ASSERT_EQUAL_UINT(7, rb.tail);
+    TEST_ASSERT_EQUAL_UINT(0, rb_count(&rb));
+    TEST_ASSERT_TRUE(rb_put(&rb, 1));
+    TEST_ASSERT_TRUE(rb_put(&rb, 1));
+    len = rb_peek_contiguous(&rb, &data);
+    rb_consume(&rb, len);
+    TEST_ASSERT_EQUAL_UINT(0, rb.tail);
+    TEST_ASSERT_EQUAL_UINT(1, rb_count(&rb));
+}
+
 int main(void)
 {
     UNITY_BEGIN();
@@ -95,5 +152,8 @@ int main(void)
     RUN_TEST(test_fifo_order);
     RUN_TEST(test_wraparound);
     RUN_TEST(test_count_after_wrap);
+    RUN_TEST(test_free);
+    RUN_TEST(test_peek_contiguous_with_wrap);
+    RUN_TEST(test_consume);
     return UNITY_END();
 }
