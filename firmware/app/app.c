@@ -1,5 +1,6 @@
 #include "app.h"
 #include "FreeRTOS.h"
+#include "log_uart.h"
 #include "queue.h"
 #include "stm32g4xx_nucleo.h"
 #include "task.h"
@@ -39,8 +40,11 @@ static uint32_t button_queue_drops;
 static void button_task(void *params);
 static void led_task(void *params);
 
+extern UART_HandleTypeDef hlpuart1;
+
 void app_init(void)
 {
+    log_init(&hlpuart1);
     button_queue = xQueueCreateStatic(BUTTON_QUEUE_LEN, sizeof(button_msg_t), button_queue_storage,
                                       &button_queue_ctrl);
     configASSERT(button_queue != NULL);
@@ -75,6 +79,7 @@ static void button_task(void *params)
                 diff_cnt = 0;
                 if (stable_pressed) {
                     button_press_count++;
+                    log_printf("Button pressed %lu \r\n", button_press_count);
                     button_msg_t msg = {.event = BUTTON_EVENT_PRESSED};
                     if (xQueueSend(button_queue, &msg, 0) != pdPASS) {
                         button_queue_drops++;
