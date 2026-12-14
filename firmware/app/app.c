@@ -4,6 +4,7 @@
 #include "queue.h"
 #include "stm32g4xx_nucleo.h"
 #include "task.h"
+#include <inttypes.h>
 #include <stdbool.h>
 #include <stdint.h>
 typedef enum { BUTTON_EVENT_PRESSED } button_event_t;
@@ -79,7 +80,7 @@ static void button_task(void *params)
                 diff_cnt = 0;
                 if (stable_pressed) {
                     button_press_count++;
-                    log_printf("Button pressed %lu \r\n", button_press_count);
+                    log_printf("Button pressed %" PRIu32 "\r\n", button_press_count);
                     button_msg_t msg = {.event = BUTTON_EVENT_PRESSED};
                     if (xQueueSend(button_queue, &msg, 0) != pdPASS) {
                         button_queue_drops++;

@@ -8,7 +8,9 @@
 #include <stdint.h>
 #include <stdio.h>
 
-static uint8_t tx_storage[1024];
+#define LOG_TX_BUFFER_SIZE 1024U
+
+static uint8_t tx_storage[LOG_TX_BUFFER_SIZE];
 static ring_buffer_t tx_rb;
 static UART_HandleTypeDef *log_huart;
 static volatile bool tx_busy;
@@ -24,22 +26,22 @@ void log_init(UART_HandleTypeDef *huart)
     dropped_msgs = 0;
 }
 
-static bool try_start_tx(void)
+static void try_start_tx(void)
 {
     if (tx_busy) {
-        return false;
+        return;
     }
     const uint8_t *data = NULL;
     tx_chunk_len = rb_peek_contiguous(&tx_rb, &data);
     if (tx_chunk_len == 0) {
-        return false;
+        return;
     }
     tx_busy = true;
     if (HAL_UART_Transmit_DMA(log_huart, data, (uint16_t)tx_chunk_len) != HAL_OK) {
         tx_busy = false;
-        return false;
+        return;
     }
-    return true;
+    return;
 }
 
 void HAL_UART_TxCpltCallback(UART_HandleTypeDef *huart)
