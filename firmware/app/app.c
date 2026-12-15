@@ -1,5 +1,6 @@
 #include "app.h"
 #include "FreeRTOS.h"
+#include "cli.h"
 #include "log_uart.h"
 #include "queue.h"
 #include "stm32g4xx_nucleo.h"
@@ -7,6 +8,7 @@
 #include <inttypes.h>
 #include <stdbool.h>
 #include <stdint.h>
+
 typedef enum { BUTTON_EVENT_PRESSED } button_event_t;
 
 typedef struct {
@@ -46,6 +48,7 @@ extern UART_HandleTypeDef hlpuart1;
 void app_init(void)
 {
     log_init(&hlpuart1);
+    cli_init();
     button_queue = xQueueCreateStatic(BUTTON_QUEUE_LEN, sizeof(button_msg_t), button_queue_storage,
                                       &button_queue_ctrl);
     configASSERT(button_queue != NULL);

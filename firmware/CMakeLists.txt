@@ -43,7 +43,7 @@ target_link_directories(${CMAKE_PROJECT_NAME} PRIVATE
 )
 
 # Add sources to executable
-set(USER_SOURCES app/app.c drv/log_uart.c common/ring_buffer.c drv/uart_rx.c)
+set(USER_SOURCES app/app.c drv/log_uart.c common/ring_buffer.c drv/uart_rx.c app/cli.c)
 target_sources(${CMAKE_PROJECT_NAME} PRIVATE
     # Add user sources here
     ${USER_SOURCES}
