@@ -1,8 +1,7 @@
 #include "cli.h"
 #include "FreeRTOS.h"
-#include "log_uart.h"
-#include "stm32g4xx_nucleo.h"
 #include "task.h"
+#include "uart_log.h"
 #include "uart_rx.h"
 #include <stdbool.h>
 #include <stdint.h>
@@ -12,13 +11,13 @@
 
 static StackType_t cli_task_stack[CLI_TASK_STACK_WORDS];
 static StaticTask_t cli_task_tcb;
-
-extern UART_HandleTypeDef hlpuart1;
+static UART_HandleTypeDef *cli_huart;
 
 static void cli_task(void *params);
 
-void cli_init(void)
+void cli_init(UART_HandleTypeDef *huart)
 {
+    cli_huart = huart;
     TaskHandle_t cli_task_handle =
         xTaskCreateStatic(cli_task, "cli", CLI_TASK_STACK_WORDS, NULL, CLI_TASK_PRIORITY,
                           cli_task_stack, &cli_task_tcb);
@@ -28,7 +27,7 @@ void cli_init(void)
 static void cli_task(void *params)
 {
     (void)params;
-    uart_rx_start(&hlpuart1);
+    uart_rx_start(cli_huart);
     uint8_t byte = 0;
     for (;;) {
         if (uart_rx_get(&byte, portMAX_DELAY)) {

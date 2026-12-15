@@ -1,10 +1,10 @@
 #include "app.h"
 #include "FreeRTOS.h"
 #include "cli.h"
-#include "log_uart.h"
 #include "queue.h"
 #include "stm32g4xx_nucleo.h"
 #include "task.h"
+#include "uart_log.h"
 #include <inttypes.h>
 #include <stdbool.h>
 #include <stdint.h>
@@ -48,7 +48,7 @@ extern UART_HandleTypeDef hlpuart1;
 void app_init(void)
 {
     log_init(&hlpuart1);
-    cli_init();
+    cli_init(&hlpuart1);
     button_queue = xQueueCreateStatic(BUTTON_QUEUE_LEN, sizeof(button_msg_t), button_queue_storage,
                                       &button_queue_ctrl);
     configASSERT(button_queue != NULL);

@@ -1,5 +1,5 @@
-#ifndef LOG_UART_H
-#define LOG_UART_H
+#ifndef UART_LOG_H
+#define UART_LOG_H
 
 #include "stm32g4xx_hal.h"
 #include <stdbool.h>
@@ -16,4 +16,4 @@ void log_printf(const char *fmt, ...) __attribute__((format(printf, 1, 2)));
 
 uint32_t log_dropped_count(void);
 
-#endif /* LOG_UART_H */
+#endif /* UART_LOG_H */
