@@ -17,3 +17,11 @@ target_include_directories(test_ring_buffer PRIVATE ../firmware/common)
 target_compile_options(test_ring_buffer PRIVATE -Wall -Wextra -Werror)
 target_link_libraries(test_ring_buffer PRIVATE unity)
 add_test(NAME ring_buffer COMMAND test_ring_buffer)
+
+add_executable(test_cli_line
+    test_cli_line.c
+    ../firmware/common/cli_line.c)
+target_include_directories(test_cli_line PRIVATE ../firmware/common)
+target_compile_options(test_cli_line PRIVATE -Wall -Wextra -Werror)
+target_link_libraries(test_cli_line PRIVATE unity)
+add_test(NAME cli_line COMMAND test_cli_line)
