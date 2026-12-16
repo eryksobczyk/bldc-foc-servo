@@ -18,6 +18,7 @@ typedef struct {
     char buf[CLI_LINE_MAX + 1];
     size_t len;
     bool overflow;
+    bool last_was_cr;
 } cli_line_t;
 
 void cli_line_reset(cli_line_t *line);

@@ -14,7 +14,7 @@ void setUp(void)
 }
 void tearDown(void) {}
 
-void test_cli_args_split(void)
+static void test_cli_args_split(void)
 {
     size_t ans = 0;
     ans = cli_args_split(line, argv, 2);
@@ -34,7 +34,7 @@ void test_cli_args_split(void)
     TEST_ASSERT_EQUAL(0, ans);
 }
 
-void test_command(void)
+static void test_command(void)
 {
     size_t ans = 0;
     char line4[5] = "help";
@@ -43,11 +43,11 @@ void test_command(void)
     TEST_ASSERT_EQUAL_STRING("help", argv[0]);
 }
 
-void test_whole_command(void)
+static void test_whole_command(void)
 {
     size_t ans = 0;
     ans = cli_args_split(line, argv, 3);
-    TEST_ASSERT_EQUAL(1, ans);
+    TEST_ASSERT_EQUAL(3, ans);
     TEST_ASSERT_EQUAL_STRING("pwm", argv[0]);
     TEST_ASSERT_EQUAL_STRING("0.2", argv[1]);
     TEST_ASSERT_EQUAL_STRING("set", argv[2]);
@@ -58,5 +58,6 @@ int main(void)
     UNITY_BEGIN();
     RUN_TEST(test_cli_args_split);
     RUN_TEST(test_command);
+    RUN_TEST(test_whole_command);
     return UNITY_END();
 }
