@@ -2,6 +2,7 @@
 #include "FreeRTOS.h"
 #include "cli_args.h"
 #include "cli_line.h"
+#include "fw_version.h"
 #include "task.h"
 #include "uart_log.h"
 #include "uart_rx.h"
@@ -27,8 +28,10 @@ static UART_HandleTypeDef *cli_huart;
 static cli_line_t line;
 
 static bool cmd_help(size_t argc, char *argv[]);
+static bool cmd_version(size_t argc, char *argv[]);
 
-static const cli_cmd_t commands[] = {{"help", "list commands", cmd_help}};
+static const cli_cmd_t commands[] = {{"help", "list commands", cmd_help},
+                                     {"version", "show version", cmd_version}};
 static const size_t commands_count = sizeof(commands) / sizeof(commands[0]);
 
 static void cli_task(void *params);
@@ -91,6 +94,17 @@ static bool cmd_help(size_t argc, char *argv[])
     } else {
         return false;
     }
+}
+
+static bool cmd_version(size_t argc, char *argv[])
+{
+    (void)argv;
+    if (argc == 1) {
+        log_printf("firmware %s (%s) %s, gcc %s\r\n", FW_VERSION, FW_GIT_DESC, FW_BUILD_TYPE,
+                   __VERSION__);
+        return true;
+    }
+    return false;
 }
 
 static void cli_task(void *params)

@@ -25,7 +25,7 @@ set(CMAKE_PROJECT_NAME firmware)
 set(CMAKE_EXPORT_COMPILE_COMMANDS TRUE)
 
 # Core project settings
-project(${CMAKE_PROJECT_NAME})
+project(${CMAKE_PROJECT_NAME} VERSION 0.1.0)
 message("Build type: " ${CMAKE_BUILD_TYPE})
 
 # Enable CMake support for ASM and C languages
@@ -59,6 +59,20 @@ target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE
     drv
     common
 )
+
+# Firmware version header, regenerated on every build (cmake/fw_version.cmake)
+set(FW_VERSION_HEADER ${CMAKE_BINARY_DIR}/generated/fw_version.h)
+add_custom_target(fw_version
+    COMMAND ${CMAKE_COMMAND}
+        -DOUT=${FW_VERSION_HEADER}
+        -DSRC_DIR=${CMAKE_SOURCE_DIR}
+        -DFW_VERSION=${PROJECT_VERSION}
+        -DBUILD_TYPE=${CMAKE_BUILD_TYPE}
+        -P ${CMAKE_SOURCE_DIR}/cmake/fw_version.cmake
+    BYPRODUCTS ${FW_VERSION_HEADER}
+    COMMENT "Updating fw_version.h")
+add_dependencies(${CMAKE_PROJECT_NAME} fw_version)
+target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE ${CMAKE_BINARY_DIR}/generated)
 
 # Add project symbols (macros)
 target_compile_definitions(${CMAKE_PROJECT_NAME} PRIVATE
