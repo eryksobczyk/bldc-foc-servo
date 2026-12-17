@@ -6,6 +6,7 @@
 #include "task.h"
 #include "uart_log.h"
 #include "uart_rx.h"
+#include <inttypes.h>
 #include <stdbool.h>
 #include <stdint.h>
 #include <string.h>
@@ -29,9 +30,11 @@ static cli_line_t line;
 
 static bool cmd_help(size_t argc, char *argv[]);
 static bool cmd_version(size_t argc, char *argv[]);
+static bool cmd_stats(size_t argc, char *argv[]);
 
 static const cli_cmd_t commands[] = {{"help", "list commands", cmd_help},
-                                     {"version", "show version", cmd_version}};
+                                     {"version", "show version", cmd_version},
+                                     {"stats", "list task stats and errors", cmd_stats}};
 static const size_t commands_count = sizeof(commands) / sizeof(commands[0]);
 
 static void cli_task(void *params);
@@ -105,6 +108,32 @@ static bool cmd_version(size_t argc, char *argv[])
         return true;
     }
     return false;
+}
+
+static bool cmd_stats(size_t argc, char *argv[])
+{
+    (void)argv;
+    static TaskStatus_t task_status[8];
+    UBaseType_t number_of_tasks = 0;
+    if (argc != 1) {
+        return false;
+    }
+    log_printf("task      prio      free stack(HWM)\r\n");
+    number_of_tasks =
+        uxTaskGetSystemState(task_status, sizeof task_status / sizeof task_status[0], NULL);
+    if (number_of_tasks == 0) {
+        log_printf("Too many tasks, increase size in cmd_stats\r\n");
+        return true;
+    }
+    for (UBaseType_t i = 0; i < number_of_tasks; i++) {
+        log_printf("%-10s%-10lu%-6luwords   (%lu B)\r\n", task_status[i].pcTaskName,
+                   (unsigned long)task_status[i].uxCurrentPriority,
+                   (unsigned long)task_status[i].usStackHighWaterMark,
+                   (unsigned long)task_status[i].usStackHighWaterMark * sizeof(StackType_t));
+    }
+    log_printf("log dropped %" PRIu32 ", rx dropped %" PRIu32 ", rx errors %" PRIu32 "\r\n",
+               log_dropped_count(), uart_rx_dropped_count(), uart_rx_error_count());
+    return true;
 }
 
 static void cli_task(void *params)
