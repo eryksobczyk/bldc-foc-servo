@@ -1,6 +1,7 @@
 #include "app.h"
 #include "FreeRTOS.h"
 #include "cli.h"
+#include "pwm.h"
 #include "queue.h"
 #include "stm32g4xx_nucleo.h"
 #include "task.h"
@@ -44,11 +45,13 @@ static void button_task(void *params);
 static void led_task(void *params);
 
 extern UART_HandleTypeDef hlpuart1;
+extern TIM_HandleTypeDef htim1;
 
 void app_init(void)
 {
     log_init(&hlpuart1);
     cli_init(&hlpuart1);
+    pwm_init(&htim1);
     button_queue = xQueueCreateStatic(BUTTON_QUEUE_LEN, sizeof(button_msg_t), button_queue_storage,
                                       &button_queue_ctrl);
     configASSERT(button_queue != NULL);

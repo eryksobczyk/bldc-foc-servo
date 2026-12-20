@@ -3,6 +3,7 @@
 #include "cli_args.h"
 #include "cli_line.h"
 #include "fw_version.h"
+#include "pwm.h"
 #include "task.h"
 #include "uart_log.h"
 #include "uart_rx.h"
@@ -31,10 +32,13 @@ static cli_line_t line;
 static bool cmd_help(size_t argc, char *argv[]);
 static bool cmd_version(size_t argc, char *argv[]);
 static bool cmd_stats(size_t argc, char *argv[]);
+static bool cmd_pwm(size_t argc, char *argv[]);
 
-static const cli_cmd_t commands[] = {{"help", "list commands", cmd_help},
-                                     {"version", "show version", cmd_version},
-                                     {"stats", "list task stats and errors", cmd_stats}};
+static const cli_cmd_t commands[] = {
+    {"help", "list commands", cmd_help},
+    {"version", "show version", cmd_version},
+    {"stats", "list task stats and errors", cmd_stats},
+    {"pwm", "set value of phases or enable pwm or see pwm status", cmd_pwm}};
 static const size_t commands_count = sizeof(commands) / sizeof(commands[0]);
 
 static void cli_task(void *params);
@@ -134,6 +138,45 @@ static bool cmd_stats(size_t argc, char *argv[])
     log_printf("log dropped %" PRIu32 ", rx dropped %" PRIu32 ", rx errors %" PRIu32 "\r\n",
                log_dropped_count(), uart_rx_dropped_count(), uart_rx_error_count());
     return true;
+}
+
+static bool cmd_pwm(size_t argc, char *argv[])
+{
+    if (argc == 1) {
+        pwm_state_t state = {0};
+        pwm_get_state(&state);
+        uint32_t duty_u_pct = (state.ccr_u * 100U + state.arr / 2U) / state.arr;
+        uint32_t duty_v_pct = (state.ccr_v * 100U + state.arr / 2U) / state.arr;
+        uint32_t duty_w_pct = (state.ccr_w * 100U + state.arr / 2U) / state.arr;
+        log_printf("pwm status   [%%] u     v     w     ccr u     v     w     arr\r\n");
+        log_printf("%-17s%-6" PRIu32 "%-6" PRIu32 "%-10" PRIu32 "%-6" PRIu32 "%-6" PRIu32
+                   "%-6" PRIu32 "%-6" PRIu32 "\r\n",
+                   state.enabled ? "on" : "off", duty_u_pct, duty_v_pct, duty_w_pct, state.ccr_u,
+                   state.ccr_v, state.ccr_w, state.arr);
+        return true;
+    }
+    if (argc == 2) {
+        if (strcmp(argv[1], "on") == 0) {
+            pwm_enable(true);
+            return true;
+        } else if (strcmp(argv[1], "off") == 0) {
+            pwm_enable(false);
+            return true;
+        }
+        return false;
+    } else if (argc == 4) {
+        uint32_t duty_u = 0;
+        uint32_t duty_v = 0;
+        uint32_t duty_w = 0;
+        if (cli_args_to_u32(argv[1], 0, 100, &duty_u) &&
+            cli_args_to_u32(argv[2], 0, 100, &duty_v) &&
+            cli_args_to_u32(argv[3], 0, 100, &duty_w)) {
+
+            pwm_set_duty((float)duty_u / 100.0f, (float)duty_v / 100.0f, (float)duty_w / 100.0f);
+            return true;
+        }
+    }
+    return false;
 }
 
 static void cli_task(void *params)
