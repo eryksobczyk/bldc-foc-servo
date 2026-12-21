@@ -33,3 +33,19 @@ target_include_directories(test_cli_args PRIVATE ../firmware/common)
 target_compile_options(test_cli_args PRIVATE -Wall -Wextra -Werror)
 target_link_libraries(test_cli_args PRIVATE unity)
 add_test(NAME cli_args COMMAND test_cli_args)
+
+add_executable(test_angle
+    test_angle.c
+    ../firmware/control/angle.c)
+target_include_directories(test_angle PRIVATE ../firmware/control)
+target_compile_options(test_angle PRIVATE -Wall -Wextra -Werror -Wdouble-promotion)
+target_link_libraries(test_angle PRIVATE unity m)
+add_test(NAME angle COMMAND test_angle)
+
+add_executable(test_modulation
+    test_modulation.c
+    ../firmware/control/modulation.c)
+target_include_directories(test_modulation PRIVATE ../firmware/control)
+target_compile_options(test_modulation PRIVATE -Wall -Wextra -Werror -Wdouble-promotion)
+target_link_libraries(test_modulation PRIVATE unity m)
+add_test(NAME modulation COMMAND test_modulation)

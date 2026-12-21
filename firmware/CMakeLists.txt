@@ -43,13 +43,13 @@ target_link_directories(${CMAKE_PROJECT_NAME} PRIVATE
 )
 
 # Add sources to executable
-set(USER_SOURCES app/app.c drv/uart_log.c common/ring_buffer.c drv/uart_rx.c app/cli.c common/cli_line.c common/cli_args.c drv/pwm.c)
+set(USER_SOURCES app/app.c drv/uart_log.c common/ring_buffer.c drv/uart_rx.c app/cli.c common/cli_line.c common/cli_args.c drv/pwm.c control/angle.c control/modulation.c)
 target_sources(${CMAKE_PROJECT_NAME} PRIVATE
     # Add user sources here
     ${USER_SOURCES}
 )
 set_source_files_properties(${USER_SOURCES} PROPERTIES
-    COMPILE_OPTIONS "-Wall;-Wextra;-Werror"
+    COMPILE_OPTIONS "-Wall;-Wextra;-Werror;-Wdouble-promotion"
 )
 
 # Add include paths
@@ -58,6 +58,7 @@ target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE
     app
     drv
     common
+    control
 )
 
 # Firmware version header, regenerated on every build (cmake/fw_version.cmake)
