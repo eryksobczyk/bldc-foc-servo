@@ -3,11 +3,13 @@
 #include "cli_args.h"
 #include "cli_line.h"
 #include "fw_version.h"
+#include "motion.h"
 #include "pwm.h"
 #include "task.h"
 #include "uart_log.h"
 #include "uart_rx.h"
 #include <inttypes.h>
+#include <math.h>
 #include <stdbool.h>
 #include <stdint.h>
 #include <string.h>
@@ -33,12 +35,14 @@ static bool cmd_help(size_t argc, char *argv[]);
 static bool cmd_version(size_t argc, char *argv[]);
 static bool cmd_stats(size_t argc, char *argv[]);
 static bool cmd_pwm(size_t argc, char *argv[]);
+static bool cmd_ol(size_t argc, char *argv[]);
 
 static const cli_cmd_t commands[] = {
     {"help", "list commands", cmd_help},
     {"version", "show version", cmd_version},
     {"stats", "list task stats and errors", cmd_stats},
-    {"pwm", "set value of phases or enable pwm or see pwm status", cmd_pwm}};
+    {"pwm", "set value of phases or enable pwm or see pwm status", cmd_pwm},
+    {"ol", "open loop: ol [off | [fwd|rev freq_el_dhz amplitude(0-30%)]]", cmd_ol}};
 static const size_t commands_count = sizeof(commands) / sizeof(commands[0]);
 
 static void cli_task(void *params);
@@ -142,6 +146,7 @@ static bool cmd_stats(size_t argc, char *argv[])
 
 static bool cmd_pwm(size_t argc, char *argv[])
 {
+    motion_ol_cmd_t motion = {0};
     if (argc == 1) {
         pwm_state_t state = {0};
         pwm_get_state(&state);
@@ -157,9 +162,19 @@ static bool cmd_pwm(size_t argc, char *argv[])
     }
     if (argc == 2) {
         if (strcmp(argv[1], "on") == 0) {
+            motion_ol_get(&motion);
+            if (motion.active) {
+                log_printf("stop ol first\r\n");
+                return true;
+            }
             pwm_enable(true);
             return true;
         } else if (strcmp(argv[1], "off") == 0) {
+            motion_ol_get(&motion);
+            if (motion.active) {
+                log_printf("stop ol first\r\n");
+                return true;
+            }
             pwm_enable(false);
             return true;
         }
@@ -171,10 +186,65 @@ static bool cmd_pwm(size_t argc, char *argv[])
         if (cli_args_to_u32(argv[1], 0, 100, &duty_u) &&
             cli_args_to_u32(argv[2], 0, 100, &duty_v) &&
             cli_args_to_u32(argv[3], 0, 100, &duty_w)) {
-
+            motion_ol_get(&motion);
+            if (motion.active) {
+                log_printf("stop ol first\r\n");
+                return true;
+            }
             pwm_set_duty((float)duty_u / 100.0f, (float)duty_v / 100.0f, (float)duty_w / 100.0f);
             return true;
         }
+    }
+    return false;
+}
+
+static bool cmd_ol(size_t argc, char *argv[])
+{
+    if (argc == 1) {
+        motion_ol_cmd_t motion = {0};
+        motion_ol_get(&motion);
+        float abs_hz = fabsf(motion.freq_el_hz);
+        uint32_t freq_uint = (uint32_t)((abs_hz * 10.0f) + 0.5f);
+        uint32_t ampl_pct = (uint32_t)(motion.amplitude * 100.0f + 0.5f);
+        log_printf("status       direction freq_el [dhz]      amplitude[%%]\r\n");
+        log_printf("%-12s%-10s%-16" PRIu32 "%" PRIu32 "\r\n", motion.active ? "on" : "off",
+                   motion.freq_el_hz > 0.0f ? "fwd" : "rev", freq_uint, ampl_pct);
+        return true;
+    } else if (argc == 2) {
+        if (strcmp("off", argv[1]) == 0) {
+            motion_ol_cmd_t motion = {.active = false, .amplitude = 0, .freq_el_hz = 0};
+            motion_ol_set(&motion);
+            return true;
+        }
+        return false;
+    } else if (argc == 4) {
+        if (strcmp(argv[1], "fwd") != 0 && strcmp(argv[1], "rev") != 0) {
+            return false;
+        }
+        motion_ol_cmd_t motion = {0};
+        uint32_t freq = 0;
+        uint32_t amplitude = 0;
+        if (!cli_args_to_u32(argv[2], 1, 200, &freq)) {
+            return false;
+        }
+        if (!cli_args_to_u32(argv[3], 0, 30, &amplitude)) {
+            return false;
+        }
+
+        float freq_hz = (float)freq;
+        float amplitudef = (float)amplitude / 100.0f;
+        if (amplitudef > MOTION_OL_AMPLITUDE_MAX) {
+            amplitudef = MOTION_OL_AMPLITUDE_MAX;
+        }
+        if (strcmp(argv[1], "rev") == 0) {
+            freq_hz *= -1.0f;
+        }
+        freq_hz /= 10.0f;
+        motion.active = true;
+        motion.freq_el_hz = freq_hz;
+        motion.amplitude = amplitudef;
+        motion_ol_set(&motion);
+        return true;
     }
     return false;
 }

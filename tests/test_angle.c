@@ -1,8 +1,6 @@
 #include "angle.h"
 #include "unity.h"
 
-#define TWO_PI 6.28318530718f
-
 void setUp(void) {}
 void tearDown(void) {}
 

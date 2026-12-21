@@ -1,6 +1,7 @@
 #include "app.h"
 #include "FreeRTOS.h"
 #include "cli.h"
+#include "motion.h"
 #include "pwm.h"
 #include "queue.h"
 #include "stm32g4xx_nucleo.h"
@@ -52,6 +53,7 @@ void app_init(void)
     log_init(&hlpuart1);
     cli_init(&hlpuart1);
     pwm_init(&htim1);
+    motion_init();
     button_queue = xQueueCreateStatic(BUTTON_QUEUE_LEN, sizeof(button_msg_t), button_queue_storage,
                                       &button_queue_ctrl);
     configASSERT(button_queue != NULL);
