@@ -4,6 +4,8 @@
 #include "cli_line.h"
 #include "fw_version.h"
 #include "motion.h"
+#include "mt6701.h"
+#include "mt6701_frame.h"
 #include "pwm.h"
 #include "task.h"
 #include "uart_log.h"
@@ -36,13 +38,15 @@ static bool cmd_version(size_t argc, char *argv[]);
 static bool cmd_stats(size_t argc, char *argv[]);
 static bool cmd_pwm(size_t argc, char *argv[]);
 static bool cmd_ol(size_t argc, char *argv[]);
+static bool cmd_enc(size_t argc, char *argv[]);
 
 static const cli_cmd_t commands[] = {
     {"help", "list commands", cmd_help},
     {"version", "show version", cmd_version},
     {"stats", "list task stats and errors", cmd_stats},
     {"pwm", "set value of phases or enable pwm or see pwm status", cmd_pwm},
-    {"ol", "open loop: ol [off | [fwd|rev freq_el_dhz amplitude(0-30%)]]", cmd_ol}};
+    {"ol", "open loop: ol [off | [fwd|rev freq_el_dhz amplitude(0-30%)]]", cmd_ol},
+    {"enc", "encoder read, enc <1-100> for multiple readings", cmd_enc}};
 static const size_t commands_count = sizeof(commands) / sizeof(commands[0]);
 
 static void cli_task(void *params);
@@ -244,6 +248,45 @@ static bool cmd_ol(size_t argc, char *argv[])
         motion.freq_el_hz = freq_hz;
         motion.amplitude = amplitudef;
         motion_ol_set(&motion);
+        return true;
+    }
+    return false;
+}
+
+static bool cmd_enc(size_t argc, char *argv[])
+{
+    uint16_t cmd_words[2] = {0};
+    mt6701_frame_t cmd_frame = {0};
+    if (argc == 1) {
+        if (!mt6701_read_raw(cmd_words)) {
+            log_printf("encoder read failed\r\n");
+            return true;
+        }
+        mt6701_frame_decode(cmd_words[0], cmd_words[1], &cmd_frame);
+        uint16_t angle = cmd_frame.angle_raw * 36000 / 16384;
+        log_printf("raw          raw angle       angle       status      crc\r\n");
+        log_printf("%04X %04X   %-16" PRIu16 "%3u.%02u      %-12u%s\r\n", cmd_words[0],
+                   cmd_words[1], cmd_frame.angle_raw, angle / 100, angle % 100, cmd_frame.status,
+                   cmd_frame.crc_ok ? "ok" : "no");
+        return true;
+    } else if (argc == 2) {
+        uint32_t enc_cnt = 0;
+        if (!cli_args_to_u32(argv[1], 1, 100, &enc_cnt)) {
+            return false;
+        }
+        log_printf("raw          raw angle       angle       status      crc\r\n");
+        for (uint16_t i = 0; i < enc_cnt; i++) {
+            if (!mt6701_read_raw(cmd_words)) {
+                log_printf("encoder read failed\r\n");
+                return true;
+            }
+            mt6701_frame_decode(cmd_words[0], cmd_words[1], &cmd_frame);
+            uint16_t angle = cmd_frame.angle_raw * 36000 / 16384;
+            log_printf("%04X %04X    %-16" PRIu16 "%3u.%02u      %-12u%s\r\n", cmd_words[0],
+                       cmd_words[1], cmd_frame.angle_raw, angle / 100, angle % 100,
+                       cmd_frame.status, cmd_frame.crc_ok ? "ok" : "no");
+            vTaskDelay(pdMS_TO_TICKS(100));
+        }
         return true;
     }
     return false;

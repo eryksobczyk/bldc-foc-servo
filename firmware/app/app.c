@@ -2,6 +2,7 @@
 #include "FreeRTOS.h"
 #include "cli.h"
 #include "motion.h"
+#include "mt6701.h"
 #include "pwm.h"
 #include "queue.h"
 #include "stm32g4xx_nucleo.h"
@@ -47,10 +48,12 @@ static void led_task(void *params);
 
 extern UART_HandleTypeDef hlpuart1;
 extern TIM_HandleTypeDef htim1;
+extern SPI_HandleTypeDef hspi3;
 
 void app_init(void)
 {
     log_init(&hlpuart1);
+    mt6701_init(&hspi3);
     cli_init(&hlpuart1);
     pwm_init(&htim1);
     motion_init();
