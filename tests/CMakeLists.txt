@@ -49,3 +49,11 @@ target_include_directories(test_modulation PRIVATE ../firmware/control)
 target_compile_options(test_modulation PRIVATE -Wall -Wextra -Werror -Wdouble-promotion)
 target_link_libraries(test_modulation PRIVATE unity m)
 add_test(NAME modulation COMMAND test_modulation)
+
+add_executable(test_mt6701_frame
+    test_mt6701_frame.c
+    ../firmware/common/mt6701_frame.c)
+target_include_directories(test_mt6701_frame PRIVATE ../firmware/common)
+target_compile_options(test_mt6701_frame PRIVATE -Wall -Wextra -Werror)
+target_link_libraries(test_mt6701_frame PRIVATE unity)
+add_test(NAME mt6701_frame COMMAND test_mt6701_frame)
